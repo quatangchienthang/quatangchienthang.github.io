@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>RamV Studio — Chỉnh sửa ảnh chân dung & đám cưới chuẩn Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#0B0B0D',
+                            panel: '#121216',
+                            card: '#18181D',
+                            border: '#27272E',
+                            hover: '#222229',
+                        },
+                        gold: {
+                            300: '#F3DFB4',
+                            400: '#E5C585',
+                            500: '#D4AF37',
+                            600: '#B89128',
+                            glow: 'rgba(212, 175, 55, 0.18)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        input[type="range"].studio-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #27272E;
+            border-radius: 9999px;
+            outline: none;
+        }
+        input[type="range"].studio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #E5C585;
+            border: 2px solid #0B0B0D;
+            box-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+            cursor: pointer;
+        }
+        .studio-canvas-bg {
+            background-color: #0D0D10;
+            background-image: radial-gradient(#23232A 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        @keyframes goldShimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .ai-shimmer {
+            background: linear-gradient(90deg, rgba(212,175,55,0.05) 25%, rgba(212,175,55,0.22) 50%, rgba(212,175,55,0.05) 75%);
+            background-size: 200% 100%;
+            animation: goldShimmer 2s infinite linear;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #121216; }
+        ::-webkit-scrollbar-thumb { background: #27272E; border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-studio-bg text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-gold-500/30 selection:text-gold-300">
+
+    <!-- Header -->
+    <header class="h-16 border-b border-studio-border bg-studio-panel/90 backdrop-blur-md sticky top-0 z-40 px-4 lg:px-6 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center shadow-lg shadow-gold-500/15">
+                <i data-lucide="sparkles" class="w-5 h-5 text-studio-bg"></i>
+            </div>
+            <div>
+                <div class="flex items-baseline gap-1.5">
+                    <h1 class="font-serif text-lg sm:text-xl font-semibold tracking-wide text-white">RamV Studio</h1>
+                    <span class="text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded bg-gold-500/15 text-gold-400 border border-gold-500/30">AI</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 hidden sm:block leading-none">Studio Retouching • Chân dung, Đám cưới & Sự kiện</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button id="btn-settings" type="button" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gold-200 hover:text-white bg-studio-card hover:bg-studio-hover border border-gold-500/35 rounded-lg transition-colors">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-gold-400"></i>
+                <span id="api-status-label">API Key</span>
+            </button>
+            <button id="btn-change-photo" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-studio-card hover:bg-studio-hover border border-studio-border rounded-lg transition-colors">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Đổi ảnh khác</span>
+            </button>
+            <div class="relative" id="download-group">
+                <button id="btn-download" type="button" disabled class="flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg bg-zinc-800 text-zinc-500 border border-studio-border cursor-not-allowed transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Tải ảnh về</span>
+                </button>
+                <div id="download-menu" class="hidden absolute right-0 mt-2 w-48 bg-studio-card border border-studio-border rounded-xl shadow-2xl shadow-black/60 py-1.5 z-50">
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Chọn định dạng xuất</div>
+                    <button type="button" onclick="downloadImage('png')" class="w-full text-left px-3 py-2 text-xs text-zinc-200 hover:bg-studio-hover hover:text-gold-300 flex items-center justify-between transition-colors">
+                        <span>PNG Chất lượng cao</span>
+                        <span class="text-[10px] text-zinc-500">Lossless</span>
+                    </button>
+                    <button type="button" onclick="downloadImage('jpeg')" class="w-full text-left px-3 py-2 text-xs text-zinc-200 hover:bg-studio-hover hover:text-gold-300 flex items-center justify-between transition-colors">
+                        <span>JPG Tối ưu in ấn</span>
+                        <span class="text-[10px] text-zinc-500">95%</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+        <div id="toast-inner" class="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-studio-card border border-gold-500/40 shadow-2xl shadow-black/70 text-xs sm:text-sm text-zinc-100">
+            <i id="toast-icon" data-lucide="info" class="w-4 h-4 text-gold-400 shrink-0"></i>
+            <span id="toast-msg">Thông báo</span>
+        </div>
+    </div>
+
+    <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" class="hidden">
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        <section class="flex-1 studio-canvas-bg relative flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 min-h-[420px] lg:min-h-[calc(100vh-4rem)] overflow-hidden">
+            <!-- Upload Stage -->
+            <div id="upload-stage" class="w-full max-w-2xl mx-auto flex flex-col items-center gap-6">
+                <div id="dropzone" class="w-full rounded-2xl border-2 border-dashed border-studio-border hover:border-gold-500/60 bg-studio-panel/80 backdrop-blur-sm p-8 sm:p-12 text-center cursor-pointer transition-all group shadow-2xl shadow-black/40">
+                    <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-studio-card border border-studio-border group-hover:border-gold-500/40 flex items-center justify-center transition-all group-hover:scale-105">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-gold-400"></i>
+                    </div>
+                    <h2 class="text-lg sm:text-xl font-medium text-white mb-2">Kéo & thả ảnh vào đây hoặc nhấn để tải lên</h2>
+                    <p class="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto mb-6">
+                        Hỗ trợ <span class="text-zinc-200 font-medium">JPG, PNG, WEBP</span>. Ảnh lớn sẽ tự tối ưu kích thước trước khi gửi AI để chạy mượt trên điện thoại.
+                    </p>
+                    <button type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 hover:from-gold-300 hover:to-gold-400 text-studio-bg font-semibold text-sm shadow-lg shadow-gold-500/20 transition-all">
+                        <i data-lucide="folder-open" class="w-4 h-4"></i>
+                        <span>Chọn ảnh từ thiết bị</span>
+                    </button>
+                </div>
+
+                <!-- Sample Photos -->
+                <div class="w-full">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="h-px flex-1 bg-studio-border"></div>
+                        <span class="text-xs font-medium uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5 text-gold-400"></i>
+                            Hoặc dùng thử ảnh mẫu Studio
+                        </span>
+                        <div class="h-px flex-1 bg-studio-border"></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4" id="samples-grid"></div>
+                </div>
+            </div>
+
+            <!-- Preview Stage -->
+            <div id="preview-stage" class="hidden w-full h-full flex-col items-center justify-center gap-4">
+                <div class="flex flex-wrap items-center justify-center gap-2 z-10">
+                    <div class="flex items-center gap-1 bg-studio-panel/90 backdrop-blur-md border border-studio-border rounded-full px-2 py-1 shadow-xl">
+                        <button id="btn-undo" type="button" disabled title="Hoàn tác (Ctrl+Z)" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium text-zinc-300 hover:text-gold-300 hover:bg-studio-hover disabled:opacity-35 disabled:cursor-not-allowed transition-all">
+                            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Hoàn tác</span>
+                        </button>
+                        <div class="w-px h-3.5 bg-studio-border"></div>
+                        <button id="btn-redo" type="button" disabled title="Làm lại (Ctrl+Y)" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium text-zinc-300 hover:text-gold-300 hover:bg-studio-hover disabled:opacity-35 disabled:cursor-not-allowed transition-all">
+                            <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Làm lại</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-studio-panel/90 backdrop-blur-md border border-studio-border rounded-full px-3 py-1.5 shadow-xl">
+                        <button id="mode-compare" type="button" class="px-3 py-1 rounded-full text-xs font-medium bg-gold-500/20 text-gold-300 border border-gold-500/30 transition-all flex items-center gap-1.5">
+                            <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+                            <span>So sánh Trước / Sau</span>
+                        </button>
+                        <button id="mode-original" type="button" class="px-3 py-1 rounded-full text-xs font-medium text-zinc-400 hover:text-white transition-all">Ảnh gốc</button>
+                        <button id="mode-result" type="button" class="px-3 py-1 rounded-full text-xs font-medium text-zinc-400 hover:text-white transition-all">Sau xử lý</button>
+                    </div>
+                </div>
+
+                <div id="compare-container" class="relative max-w-full max-h-[60vh] lg:max-h-[66vh] rounded-2xl overflow-hidden border border-studio-border shadow-2xl shadow-black/80 select-none touch-none bg-black flex items-center justify-center">
+                    <img id="img-after" src="" alt="Ảnh đã chỉnh sửa" class="block max-w-full max-h-[60vh] lg:max-h-[66vh] w-auto h-auto object-contain pointer-events-none">
+                    <div id="before-wrapper" class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                        <img id="img-before" src="" alt="Ảnh gốc" class="w-full h-full object-contain pointer-events-none">
+                    </div>
+
+                    <span id="label-before" class="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-sm border border-white/10 text-[11px] font-semibold uppercase tracking-wider text-zinc-200 pointer-events-none">Trước (Gốc)</span>
+                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-sm border border-gold-500/40 text-[11px] font-semibold uppercase tracking-wider text-gold-300 pointer-events-none">Sau (RamV Studio)</span>
+
+                    <div id="slider-handle" class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-gold-400 shadow-[0_0_12px_rgba(212,175,55,0.9)] cursor-ew-resize z-20 -translate-x-1/2">
+                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-studio-panel/95 border-2 border-gold-400 shadow-xl flex items-center justify-center text-gold-300">
+                            <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+
+                    <div id="loading-overlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm z-30 flex-col items-center justify-center p-6 text-center">
+                        <div class="w-16 h-16 relative mb-5">
+                            <div class="absolute inset-0 rounded-full border-2 border-gold-500/20"></div>
+                            <div class="absolute inset-0 rounded-full border-2 border-transparent border-t-gold-400 animate-spin"></div>
+                            <div class="absolute inset-2 rounded-full bg-gold-500/10 flex items-center justify-center">
+                                <i data-lucide="sparkles" class="w-6 h-6 text-gold-300 animate-pulse"></i>
+                            </div>
+                        </div>
+                        <h3 id="loading-title" class="text-base sm:text-lg font-medium text-white mb-1.5">AI đang xử lý ảnh chuẩn Studio...</h3>
+                        <p id="loading-subtitle" class="text-xs sm:text-sm text-gold-300/90 max-w-xs">Đang phân tích đường nét khuôn mặt & cấu trúc da tự nhiên</p>
+                        <div class="w-48 h-1 bg-studio-border rounded-full overflow-hidden mt-5">
+                            <div class="h-full w-full ai-shimmer"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-4 text-[11px] text-zinc-400">
+                    <span id="meta-dimensions" class="flex items-center gap-1"><i data-lucide="maximize-2" class="w-3 h-3 text-zinc-500"></i><span>-- × -- px</span></span>
+                    <span id="meta-status" class="flex items-center gap-1.5 text-zinc-300"><span class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span><span>Chưa áp dụng AI</span></span>
+                </div>
+
+                <div id="history-strip-wrapper" class="w-full max-w-3xl bg-studio-panel/85 backdrop-blur-md border border-studio-border rounded-2xl p-2.5 shadow-xl">
+                    <div class="flex items-center justify-between px-1 mb-2">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                            <i data-lucide="history" class="w-3.5 h-3.5 text-gold-400"></i>
+                            Lịch sử phiên bản (<span id="history-count">0</span>)
+                        </span>
+                        <span class="text-[10px] text-zinc-500 hidden sm:inline">Nhấn để quay lại • Tối đa 8 bản • Ctrl+Z / Ctrl+Y</span>
+                    </div>
+                    <div id="history-strip" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sidebar -->
+        <aside class="w-full lg:w-[370px] xl:w-[400px] border-t lg:border-t-0 lg:border-l border-studio-border bg-studio-panel flex flex-col max-h-none lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto">
+            <div class="p-5 flex flex-col gap-6">
+                <div class="space-y-3">
+                    <button id="btn-auto-retouch" type="button" disabled class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-gold-400 via-gold-500 to-gold-400 hover:from-gold-300 hover:to-gold-400 text-studio-bg font-semibold text-sm shadow-lg shadow-gold-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>AI Tự động làm đẹp chuẩn Studio</span>
+                    </button>
+                    <button id="btn-auto-sharpen" type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-studio-card hover:bg-studio-hover border border-gold-500/40 text-gold-200 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i data-lucide="scan-eye" class="w-4 h-4 text-gold-400"></i>
+                        <span>AI Tự làm nét ảnh (Chi tiết & Sắc nét)</span>
+                    </button>
+                </div>
+
+                <div class="h-px bg-studio-border"></div>
+
+                <div class="space-y-3">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-gold-400"></i>
+                        Chế độ chỉnh nhanh (Presets)
+                    </label>
+                    <div class="grid grid-cols-2 gap-2.5" id="presets-grid"></div>
+                </div>
+
+                <div class="h-px bg-studio-border"></div>
+
+                <!-- Style Transfer -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                            <i data-lucide="palette" class="w-3.5 h-3.5 text-gold-400"></i>
+                            Sao chép màu & Style từ ảnh mẫu
+                        </label>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-gold-500/15 text-gold-300 border border-gold-500/25">Mới</span>
+                    </div>
+
+                    <input type="file" id="ref-file-input" accept="image/jpeg,image/png,image/webp" class="hidden">
+                    <div id="ref-dropzone" class="relative rounded-xl border border-dashed border-studio-border hover:border-gold-500/60 bg-studio-card/70 p-3 text-center cursor-pointer transition-all group">
+                        <div id="ref-empty-state" class="flex flex-col items-center justify-center py-2 gap-1.5">
+                            <div class="w-9 h-9 rounded-lg bg-studio-panel border border-studio-border flex items-center justify-center text-gold-400">
+                                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                            </div>
+                            <div class="text-xs font-medium text-zinc-200">Tải ảnh mẫu để sao chép màu/style</div>
+                            <div class="text-[10px] text-zinc-500">JPG, PNG, WEBP</div>
+                        </div>
+                        <div id="ref-preview-state" class="hidden items-center gap-3 text-left">
+                            <img id="ref-preview-img" src="" alt="Ảnh mẫu tham chiếu" class="w-14 h-14 rounded-lg object-cover border border-gold-500/40 shrink-0">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-medium text-gold-200 truncate">Đã chọn ảnh mẫu</div>
+                                <div class="text-[10px] text-zinc-400 mt-0.5">Nhấn để đổi ảnh khác</div>
+                            </div>
+                            <button type="button" id="btn-remove-ref" title="Xóa ảnh mẫu" class="p-1.5 rounded-lg bg-studio-panel hover:bg-red-500/20 text-zinc-400 hover:text-red-300 border border-studio-border shrink-0">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-zinc-400">Mức độ giống ảnh mẫu:</span>
+                            <span id="val-style-similarity" class="text-gold-300 font-semibold font-mono">70%</span>
+                        </div>
+                        <input type="range" id="slider-style-similarity" class="studio-slider" min="0" max="100" step="5" value="70">
+                        <div class="grid grid-cols-1 gap-1.5 pt-1" id="style-intensity-group">
+                            <button type="button" data-intensity="color" class="style-intensity-btn text-left px-3 py-2 rounded-lg border text-[11px] font-medium flex items-center justify-between bg-studio-card border-studio-border text-zinc-300">
+                                <span>Chỉ màu sắc & ánh sáng</span><span class="text-[10px] text-zinc-500">Nhẹ nhàng</span>
+                            </button>
+                            <button type="button" data-intensity="balanced" class="style-intensity-btn text-left px-3 py-2 rounded-lg border text-[11px] font-medium flex items-center justify-between bg-gold-500/12 border-gold-400/70 text-gold-200">
+                                <span>Cả màu sắc, chất liệu & không khí ảnh</span><span class="text-[10px] text-gold-400">Khuyên dùng</span>
+                            </button>
+                            <button type="button" data-intensity="strict" class="style-intensity-btn text-left px-3 py-2 rounded-lg border text-[11px] font-medium flex items-center justify-between bg-studio-card border-studio-border text-zinc-300">
+                                <span>Bám sát style mẫu (Film / Editorial)</span><span class="text-[10px] text-zinc-500">Tối đa</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-apply-style" disabled class="w-full py-2.5 px-4 rounded-xl bg-studio-card hover:bg-studio-hover border border-gold-500/40 text-gold-300 font-semibold text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Áp dụng Style ảnh mẫu</span>
+                    </button>
+                </div>
+
+                <!-- Custom Prompt -->
+                <div class="space-y-2.5">
+                    <label for="custom-prompt" class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                        <i data-lucide="message-square-plus" class="w-3.5 h-3.5 text-gold-400"></i>
+                        Yêu cầu tùy chỉnh thêm
+                    </label>
+                    <textarea id="custom-prompt" rows="2" placeholder="VD: giảm bóng dầu, làm mờ nhẹ hậu cảnh..." class="w-full rounded-xl bg-studio-card border border-studio-border focus:border-gold-500/60 px-3.5 py-2.5 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 outline-none resize-none"></textarea>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="appendPrompt('giảm bóng dầu trên trán và mũi')" class="text-[10px] px-2 py-1 rounded-md bg-studio-card hover:bg-studio-hover border border-studio-border text-zinc-400 hover:text-gold-300">+ Giảm bóng dầu</button>
+                        <button type="button" onclick="appendPrompt('làm mờ nhẹ hậu cảnh (bokeh)')" class="text-[10px] px-2 py-1 rounded-md bg-studio-card hover:bg-studio-hover border border-studio-border text-zinc-400 hover:text-gold-300">+ Mờ hậu cảnh</button>
+                        <button type="button" onclick="appendPrompt('tăng độ sáng cho đôi mắt và trắng răng tự nhiên')" class="text-[10px] px-2 py-1 rounded-md bg-studio-card hover:bg-studio-hover border border-studio-border text-zinc-400 hover:text-gold-300">+ Sáng mắt & răng</button>
+                    </div>
+                </div>
+
+                <div class="h-px bg-studio-border"></div>
+
+                <!-- Manual Sliders -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                            <i data-lucide="sun-medium" class="w-3.5 h-3.5 text-gold-400"></i>
+                            Tinh chỉnh thủ công nhanh
+                        </label>
+                        <button id="btn-reset-sliders" type="button" class="text-[11px] text-zinc-400 hover:text-gold-300 flex items-center gap-1">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i><span>Đặt lại</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3.5 bg-studio-card/70 border border-studio-border rounded-xl p-4">
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs"><span class="text-zinc-300">Độ sáng</span><span id="val-brightness" class="text-gold-300 font-mono text-[11px]">100%</span></div>
+                            <input type="range" id="slider-brightness" class="studio-slider" min="60" max="150" value="100">
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs"><span class="text-zinc-300">Độ tương phản</span><span id="val-contrast" class="text-gold-300 font-mono text-[11px]">100%</span></div>
+                            <input type="range" id="slider-contrast" class="studio-slider" min="60" max="150" value="100">
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs"><span class="text-zinc-300">Độ ấm màu</span><span id="val-warmth" class="text-gold-300 font-mono text-[11px]">0%</span></div>
+                            <input type="range" id="slider-warmth" class="studio-slider" min="0" max="50" value="0">
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs"><span class="text-zinc-300">Độ rực màu</span><span id="val-saturation" class="text-gold-300 font-mono text-[11px]">100%</span></div>
+                            <input type="range" id="slider-saturation" class="studio-slider" min="50" max="160" value="100">
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between text-xs"><span class="text-zinc-300">Độ mịn/mềm</span><span id="val-softness" class="text-gold-300 font-mono text-[11px]">0.0px</span></div>
+                            <input type="range" id="slider-softness" class="studio-slider" min="0" max="20" value="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Settings Modal (LocalStorage) -->
+    <dialog id="settings-modal" class="rounded-2xl bg-studio-panel text-zinc-100 border border-studio-border p-5 w-[92vw] max-w-md backdrop:bg-black/75">
+        <h3 class="font-serif text-lg text-gold-300 mb-1">Cấu hình Gemini API Key</h3>
+        <p class="text-xs text-zinc-400 mb-4">Key chỉ lưu ở <code class="text-zinc-200">localStorage</code> trên thiết bị này (Hướng B).</p>
+        <label class="text-xs text-zinc-300 block mb-1">API Key</label>
+        <input id="cfg-api-key" type="password" placeholder="AIza..." class="w-full rounded-xl bg-studio-card border border-studio-border px-3 py-2.5 text-xs mb-3 outline-none focus:border-gold-400">
+        <label class="text-xs text-zinc-300 block mb-1">Model ảnh</label>
+        <input id="cfg-model" type="text" value="gemini-2.5-flash-image" class="w-full rounded-xl bg-studio-card border border-studio-border px-3 py-2.5 text-xs mb-4 outline-none focus:border-gold-400">
+        <div class="flex justify-between items-center">
+            <button id="cfg-clear" type="button" class="text-xs text-red-300 hover:underline">Xóa key</button>
+            <div class="flex gap-2">
+                <button id="cfg-close" type="button" class="px-3.5 py-1.5 text-xs rounded-lg bg-studio-card border border-studio-border">Đóng</button>
+                <button id="cfg-save" type="button" class="px-4 py-1.5 text-xs rounded-lg bg-gold-400 text-studio-bg font-semibold">Lưu</button>
+            </div>
+        </div>
+    </dialog>
+
+    <canvas id="export-canvas" class="hidden"></canvas>
+
+    <script>
+        lucide.createIcons();
+
+        const MAX_HISTORY = 8;
+        const MAX_EDGE = 1800;
+        const STORAGE_KEY = 'ramv_gemini_api_key';
+        const STORAGE_MODEL = 'ramv_gemini_model';
+
+        const state = {
+            originalDataUrl: null,
+            originalMimeType: 'image/jpeg',
+            editedDataUrl: null,
+            selectedPreset: 'wedding',
+            isProcessing: false,
+            viewMode: 'compare',
+            sliderPos: 50,
+            history: [],
+            historyIndex: -1,
+            refDataUrl: null,
+            refMimeType: 'image/jpeg',
+            styleIntensity: 'balanced',
+            styleSimilarity: 70,
+            manual: { brightness: 100, contrast: 100, warmth: 0, saturation: 100, softness: 0 }
+        };
+
+        const PRESETS = [
+            { id: 'wedding', name: 'Ảnh cưới trong trẻo', desc: 'Tông sáng hồng hào, mịn da giữ kết cấu', icon: 'heart', prompt: 'Retouch this wedding portrait in a clean, airy Vietnamese/Korean bridal studio style. Apply natural skin smoothing while strictly preserving authentic skin texture and pores. Gently remove acne, blemishes, dark under-eye circles, and keep identity 100% unchanged.' },
+            { id: 'event', name: 'Tiệc tối / Sự kiện', desc: 'Khử nhiễu đèn vàng/flash, cân bằng trắng', icon: 'moon-star', prompt: 'Retouch this evening event photo professionally. Reduce harsh flash glare, oily shine, and noise. Fix warm yellow color casts for natural white balance and skin tones while keeping identity unchanged.' },
+            { id: 'beauty', name: 'Beauty Studio', desc: 'Làm đẹp kiểu tạp chí, sáng mắt tự nhiên', icon: 'crown', prompt: 'High-end editorial beauty retouching. Even out skin tone while preserving micro skin texture, remove blemishes, brighten eyes subtly, and keep identity unchanged.' },
+            { id: 'natural', name: 'Tự nhiên nhẹ nhàng', desc: 'Chỉ xóa khuyết điểm nhỏ, giữ ánh sáng gốc', icon: 'leaf', prompt: 'Subtle natural portrait retouching. Only remove temporary blemishes and minor spots. Preserve original lighting, color grading, and texture.' }
+        ];
+
+        const SAMPLES = [
+            { id: 'bride', label: 'Cô dâu Studio', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85' },
+            { id: 'wedding', label: 'Ảnh cưới ngoài trời', url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=85' },
+            { id: 'portrait', label: 'Chân dung sự kiện', url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85' }
+        ];
+
+        const $ = (id) => document.getElementById(id);
+        const getApiKey = () => (localStorage.getItem(STORAGE_KEY) || '').trim();
+        const getModel = () => (localStorage.getItem(STORAGE_MODEL) || 'gemini-2.5-flash-image').trim();
+
+        function syncApiBadge() {
+            const hasKey = Boolean(getApiKey());
+            $('api-status-label').textContent = hasKey ? 'API Key ✓' : 'Nhập API Key';
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'info') {
+            $('toast-msg').textContent = message;
+            const inner = $('toast-inner');
+            const iconEl = $('toast-icon');
+            if (type === 'error') {
+                inner.className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-studio-card border border-red-500/50 shadow-2xl text-xs sm:text-sm text-red-200';
+                iconEl.setAttribute('data-lucide', 'alert-circle');
+                iconEl.className = 'w-4 h-4 text-red-400 shrink-0';
+            } else if (type === 'success') {
+                inner.className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-studio-card border border-gold-500/50 shadow-2xl text-xs sm:text-sm text-gold-200';
+                iconEl.setAttribute('data-lucide', 'check-circle-2');
+                iconEl.className = 'w-4 h-4 text-gold-400 shrink-0';
+            } else {
+                inner.className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-studio-card border border-studio-border shadow-2xl text-xs sm:text-sm text-zinc-100';
+                iconEl.setAttribute('data-lucide', 'info');
+                iconEl.className = 'w-4 h-4 text-gold-400 shrink-0';
+            }
+            lucide.createIcons();
+            $('toast').classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => $('toast').classList.add('opacity-0', 'translate-y-4'), 3400);
+        }
+
+        function setBusyState(busy, title = 'AI đang xử lý ảnh chuẩn Studio...', subtitle = '') {
+            state.isProcessing = busy;
+            $('loading-title').textContent = title;
+            if (subtitle) $('loading-subtitle').textContent = subtitle;
+            $('loading-overlay').classList.toggle('hidden', !busy);
+            $('loading-overlay').classList.toggle('flex', busy);
+            const hasImg = Boolean(state.originalDataUrl);
+            $('btn-change-photo').disabled = busy;
+            $('btn-auto-retouch').disabled = busy || !hasImg;
+            $('btn-auto-sharpen').disabled = busy || !hasImg;
+            $('btn-download').disabled = busy || !hasImg;
+            $('btn-apply-style').disabled = busy || !hasImg || !state.refDataUrl;
+            updateHistoryButtons();
+        }
+
+        function renderPresets() {
+            $('presets-grid').innerHTML = PRESETS.map(p => {
+                const active = state.selectedPreset === p.id;
+                return `<button type="button" onclick="selectPreset('${p.id}')" class="text-left p-3 rounded-xl border transition-all flex flex-col gap-1.5 ${active ? 'bg-gold-500/12 border-gold-400/70' : 'bg-studio-card border-studio-border hover:border-zinc-600'}">
+                    <div class="flex items-center justify-between w-full">
+                        <div class="w-7 h-7 rounded-lg flex items-center justify-center ${active ? 'bg-gold-400/20 text-gold-300' : 'bg-zinc-800 text-zinc-400'}"><i data-lucide="${p.icon}" class="w-3.5 h-3.5"></i></div>
+                        ${active ? '<span class="w-2 h-2 rounded-full bg-gold-400"></span>' : ''}
+                    </div>
+                    <div class="text-xs font-semibold ${active ? 'text-gold-200' : 'text-zinc-200'}">${p.name}</div>
+                    <div class="text-[10px] text-zinc-400 line-clamp-2">${p.desc}</div>
+                </button>`;
+            }).join('');
+            lucide.createIcons();
+        }
+        function selectPreset(id) { state.selectedPreset = id; renderPresets(); }
+        function appendPrompt(t) {
+            const cur = $('custom-prompt').value.trim();
+            $('custom-prompt').value = cur ? (cur.includes(t) ? cur : `${cur}, ${t}`) : t;
+        }
+
+        function renderSamples() {
+            $('samples-grid').innerHTML = SAMPLES.map(s => `
+                <button type="button" onclick="loadSampleImage('${s.url}', '${s.label}')" class="group relative rounded-xl overflow-hidden border border-studio-border hover:border-gold-500/60 bg-studio-card aspect-square transition-all">
+                    <img src="${s.url}" alt="${s.label}" crossorigin="anonymous" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-2.5 text-left">
+                        <span class="text-[10px] sm:text-xs font-medium text-white group-hover:text-gold-300">${s.label}</span>
+                        <span class="text-[9px] text-zinc-300">Dùng thử ngay</span>
+                    </div>
+                </button>`).join('');
+        }
+
+        async function resizeDataUrl(dataUrl, mimeType) {
+            const img = new Image();
+            img.src = dataUrl;
+            await new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
+            const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+            const w = Math.max(1, Math.round(img.naturalWidth * scale));
+            const h = Math.max(1, Math.round(img.naturalHeight * scale));
+            const c = $('export-canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            const outMime = mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
+            return { dataUrl: c.toDataURL(outMime, 0.92), mimeType: outMime, w, h };
+        }
+
+        async function loadSampleImage(url, label) {
+            try {
+                showToast(`Đang tải ảnh mẫu: ${label}...`);
+                const res = await fetch(url);
+                const blob = await res.blob();
+                const reader = new FileReader();
+                reader.onloadend = async () => {
+                    const resized = await resizeDataUrl(reader.result, blob.type || 'image/jpeg');
+                    setLoadedImage(resized.dataUrl, resized.mimeType, resized.w, resized.h);
+                    showToast(`Đã tải ảnh mẫu "${label}"`, 'success');
+                };
+                reader.readAsDataURL(blob);
+            } catch {
+                showToast('Không thể tải ảnh mẫu, hãy chọn ảnh từ thiết bị.', 'error');
+            }
+        }
+
+        function handleFile(file) {
+            if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                showToast('Chỉ hỗ trợ JPG, PNG, WEBP.', 'error'); return;
+            }
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const resized = await resizeDataUrl(e.target.result, file.type);
+                setLoadedImage(resized.dataUrl, resized.mimeType, resized.w, resized.h);
+                showToast('Đã tải ảnh lên thành công!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        $('dropzone').onclick = () => $('file-input').click();
+        $('btn-change-photo').onclick = () => $('file-input').click();
+        $('file-input').onchange = (e) => { handleFile(e.target.files?.[0]); e.target.value = ''; };
+        ['dragenter', 'dragover'].forEach(evt => $('dropzone').addEventListener(evt, e => { e.preventDefault(); $('dropzone').classList.add('border-gold-400'); }));
+        ['dragleave', 'drop'].forEach(evt => $('dropzone').addEventListener(evt, e => { e.preventDefault(); $('dropzone').classList.remove('border-gold-400'); }));
+        $('dropzone').ondrop = (e) => handleFile(e.dataTransfer.files?.[0]);
+
+        function setLoadedImage(dataUrl, mimeType, w, h) {
+            state.originalDataUrl = dataUrl;
+            state.originalMimeType = mimeType;
+            state.editedDataUrl = null;
+            state.history = [{ dataUrl, label: 'Ảnh gốc' }];
+            state.historyIndex = 0;
+
+            $('img-before').src = dataUrl;
+            $('img-after').src = dataUrl;
+            $('meta-dimensions').innerHTML = `<i data-lucide="maximize-2" class="w-3 h-3 text-zinc-500"></i><span>${w} × ${h} px</span>`;
+            $('meta-status').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span><span>Ảnh gốc sẵn sàng</span>`;
+            lucide.createIcons();
+
+            $('upload-stage').classList.add('hidden');
+            $('preview-stage').classList.remove('hidden'); $('preview-stage').classList.add('flex');
+            $('btn-change-photo').classList.remove('hidden'); $('btn-change-photo').classList.add('inline-flex');
+            $('btn-download').className = 'flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg bg-studio-card hover:bg-studio-hover text-gold-300 border border-gold-500/40 cursor-pointer transition-all';
+
+            resetManualSliders();
+            setSliderPosition(50);
+            setViewMode('compare');
+            setBusyState(false);
+            renderHistory();
+        }
+
+        function pushHistory(dataUrl, label) {
+            state.history = state.history.slice(0, state.historyIndex + 1);
+            state.history.push({ dataUrl, label });
+            if (state.history.length > MAX_HISTORY + 1) state.history.splice(1, 1);
+            applyHistoryEntry(state.history.length - 1, false);
+        }
+
+        function applyHistoryEntry(idx, feedback = true) {
+            if (idx < 0 || idx >= state.history.length) return;
+            state.historyIndex = idx;
+            const entry = state.history[idx];
+            state.editedDataUrl = idx === 0 ? null : entry.dataUrl;
+            $('img-after').src = entry.dataUrl;
+            $('meta-status').innerHTML = idx === 0
+                ? `<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span><span>Đang xem: Ảnh gốc</span>`
+                : `<span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span><span class="text-gold-300">Đang chọn: ${entry.label}</span>`;
+            renderHistory();
+            if (feedback) showToast(`Đã chuyển về: ${entry.label}`);
+        }
+
+        function updateHistoryButtons() {
+            $('btn-undo').disabled = state.isProcessing || state.historyIndex <= 0;
+            $('btn-redo').disabled = state.isProcessing || state.historyIndex >= state.history.length - 1;
+        }
+
+        function renderHistory() {
+            $('history-count').textContent = state.history.length;
+            updateHistoryButtons();
+            $('history-strip').innerHTML = state.history.map((item, idx) => {
+                const active = idx === state.historyIndex;
+                return `<button type="button" onclick="applyHistoryEntry(${idx}, true)" class="group shrink-0 flex items-center gap-2 p-1.5 pr-3 rounded-xl border transition-all ${active ? 'bg-gold-500/15 border-gold-400/80 text-gold-200' : 'bg-studio-card border-studio-border text-zinc-400'}">
+                    <img src="${item.dataUrl}" alt="${item.label}" class="w-9 h-9 rounded-lg object-cover border ${active ? 'border-gold-400' : 'border-studio-border'}">
+                    <div class="text-left">
+                        <div class="text-[11px] font-semibold max-w-[115px] truncate">${item.label}</div>
+                        <div class="text-[9px] ${active ? 'text-gold-400' : 'text-zinc-500'}">${idx === 0 ? 'Bản gốc' : `Bản #${idx}`}</div>
+                    </div>
+                </button>`;
+            }).join('');
+        }
+
+        $('btn-undo').onclick = () => applyHistoryEntry(state.historyIndex - 1);
+        $('btn-redo').onclick = () => applyHistoryEntry(state.historyIndex + 1);
+
+        // Ref image upload
+        $('ref-dropzone').onclick = (e) => { if (!e.target.closest('#btn-remove-ref')) $('ref-file-input').click(); };
+        $('ref-file-input').onchange = (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = async (ev) => {
+                const resized = await resizeDataUrl(ev.target.result, f.type);
+                state.refDataUrl = resized.dataUrl;
+                state.refMimeType = resized.mimeType;
+                $('ref-preview-img').src = resized.dataUrl;
+                $('ref-empty-state').classList.add('hidden');
+                $('ref-preview-state').classList.remove('hidden'); $('ref-preview-state').classList.add('flex');
+                setBusyState(false);
+                showToast('Đã chọn ảnh mẫu tham chiếu!', 'success');
+            };
+            r.readAsDataURL(f);
+        };
+        $('btn-remove-ref').onclick = (e) => {
+            e.stopPropagation();
+            state.refDataUrl = null;
+            $('ref-preview-state').classList.add('hidden'); $('ref-preview-state').classList.remove('flex');
+            $('ref-empty-state').classList.remove('hidden');
+            setBusyState(false);
+        };
+
+        $('slider-style-similarity').oninput = (e) => {
+            state.styleSimilarity = Number(e.target.value);
+            $('val-style-similarity').textContent = `${state.styleSimilarity}%`;
+        };
+        document.querySelectorAll('.style-intensity-btn').forEach(btn => {
+            btn.onclick = () => {
+                state.styleIntensity = btn.dataset.intensity;
+                document.querySelectorAll('.style-intensity-btn').forEach(b => {
+                    const active = b.dataset.intensity === state.styleIntensity;
+                    b.className = active
+                        ? 'style-intensity-btn text-left px-3 py-2 rounded-lg border text-[11px] font-medium flex items-center justify-between bg-gold-500/12 border-gold-400/70 text-gold-200'
+                        : 'style-intensity-btn text-left px-3 py-2 rounded-lg border text-[11px] font-medium flex items-center justify-between bg-studio-card border-studio-border text-zinc-300';
+                });
+            };
+        });
+
+        // Compare slider
+        let isDragging = false;
+        function setSliderPosition(percent) {
+            const p = Math.max(0, Math.min(100, percent));
+            state.sliderPos = p;
+            $('before-wrapper').style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+            $('slider-handle').style.left = `${p}%`;
+        }
+        const updateSlider = (x) => { const r = $('compare-container').getBoundingClientRect(); setSliderPosition(((x - r.left) / r.width) * 100); };
+        $('slider-handle').onmousedown = (e) => { isDragging = true; e.preventDefault(); };
+        $('slider-handle').ontouchstart = () => { isDragging = true; };
+        $('compare-container').onmousedown = (e) => { if (state.viewMode === 'compare') { isDragging = true; updateSlider(e.clientX); } };
+        window.onmousemove = (e) => { if (isDragging && state.viewMode === 'compare') updateSlider(e.clientX); };
+        window.ontouchmove = (e) => { if (isDragging && state.viewMode === 'compare') updateSlider(e.touches[0].clientX); };
+        window.onmouseup = window.ontouchend = () => { isDragging = false; };
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const on = 'px-3 py-1 rounded-full text-xs font-medium bg-gold-500/20 text-gold-300 border border-gold-500/30 transition-all flex items-center gap-1.5';
+            const off = 'px-3 py-1 rounded-full text-xs font-medium text-zinc-400 hover:text-white border border-transparent transition-all flex items-center gap-1.5';
+            $('mode-compare').className = mode === 'compare' ? on : off;
+            $('mode-original').className = mode === 'original' ? on : off;
+            $('mode-result').className = mode === 'result' ? on : off;
+            if (mode === 'compare') { $('before-wrapper').style.display = 'block'; $('slider-handle').style.display = 'block'; $('label-before').style.display = 'block'; setSliderPosition(state.sliderPos); }
+            else if (mode === 'original') { $('before-wrapper').style.display = 'block'; $('before-wrapper').style.clipPath = 'inset(0 0% 0 0)'; $('slider-handle').style.display = 'none'; $('label-before').style.display = 'block'; }
+            else { $('before-wrapper').style.display = 'none'; $('slider-handle').style.display = 'none'; $('label-before').style.display = 'none'; }
+        }
+        $('mode-compare').onclick = () => setViewMode('compare');
+        $('mode-original').onclick = () => setViewMode('original');
+        $('mode-result').onclick = () => setViewMode('result');
+
+        // Manual filters
+        function buildCssFilterString() {
+            const { brightness, contrast, warmth, saturation, softness } = state.manual;
+            return `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) sepia(${warmth * 0.6}%) blur(${(softness / 10).toFixed(2)}px)`;
+        }
+        function resetManualSliders() {
+            state.manual = { brightness: 100, contrast: 100, warmth: 0, saturation: 100, softness: 0 };
+            for (const [k, v] of Object.entries(state.manual)) {
+                $(`slider-${k}`).value = v;
+                $(`val-${k}`).textContent = k === 'softness' ? '0.0px' : `${v}%`;
+            }
+            $('img-after').style.filter = buildCssFilterString();
+        }
+        ['brightness', 'contrast', 'warmth', 'saturation', 'softness'].forEach(k => {
+            $(`slider-${k}`).oninput = (e) => {
+                const v = Number(e.target.value);
+                state.manual[k] = v;
+                $(`val-${k}`).textContent = k === 'softness' ? `${(v / 10).toFixed(1)}px` : `${v}%`;
+                $('img-after').style.filter = buildCssFilterString();
+            };
+        });
+        $('btn-reset-sliders').onclick = resetManualSliders;
+
+        // Gemini call (BYOK localStorage)
+        async function callGeminiImage(prompt, images) {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                $('cfg-api-key').value = '';
+                $('cfg-model').value = getModel();
+                $('settings-modal').showModal();
+                throw new Error('Vui lòng nhập Gemini API Key trước khi dùng AI.');
+            }
+            const model = getModel();
+            const parts = [{ text: prompt }, ...images.map(img => ({ inlineData: { mimeType: img.mimeType, data: img.dataUrl.split(',')[1] } }))];
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
+            });
+            if (!res.ok) throw new Error(`Gemini API lỗi ${res.status}`);
+            const json = await res.json();
+            const part = json?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+            if (!part?.inlineData?.data) throw new Error('Không nhận được ảnh từ AI.');
+            return `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+        }
+
+        $('btn-auto-retouch').onclick = async () => {
+            if (!state.originalDataUrl || state.isProcessing) return;
+            setBusyState(true, 'AI đang làm đẹp chuẩn Studio...', 'Giữ kết cấu da tự nhiên & nhận diện');
+            try {
+                const preset = PRESETS.find(p => p.id === state.selectedPreset) || PRESETS[0];
+                const extra = $('custom-prompt').value.trim();
+                const out = await callGeminiImage(`${preset.prompt}${extra ? ` Additional instructions: ${extra}` : ''}`, [{ dataUrl: state.originalDataUrl, mimeType: state.originalMimeType }]);
+                pushHistory(out, preset.name);
+                setSliderPosition(50); setViewMode('compare');
+                showToast('AI đã làm đẹp ảnh thành công!', 'success');
+            } catch (err) { showToast(err.message, 'error'); }
+            finally { setBusyState(false); }
+        };
+
+        $('btn-auto-sharpen').onclick = async () => {
+            const src = state.editedDataUrl || state.originalDataUrl;
+            if (!src || state.isProcessing) return;
+            setBusyState(true, 'AI đang làm nét ảnh chi tiết...', 'Khôi phục mắt, tóc & trang phục');
+            try {
+                const extra = $('custom-prompt').value.trim();
+                const out = await callGeminiImage(`Sharpen and enhance micro-details in eyes, hair, and fabric without halos or identity drift.${extra ? ` Additional instructions: ${extra}` : ''}`, [{ dataUrl: src, mimeType: state.originalMimeType }]);
+                pushHistory(out, 'AI Làm nét');
+                setSliderPosition(50); setViewMode('compare');
+                showToast('Đã làm nét ảnh thành công!', 'success');
+            } catch (err) { showToast(err.message, 'error'); }
+            finally { setBusyState(false); }
+        };
+
+        $('btn-apply-style').onclick = async () => {
+            if (!state.originalDataUrl || !state.refDataUrl || state.isProcessing) return;
+            const sim = state.styleSimilarity;
+            setBusyState(true, `AI đang sao chép ${sim}% style mẫu...`, 'Giữ nguyên khuôn mặt ảnh chính');
+            try {
+                const extra = $('custom-prompt').value.trim();
+                const prompt = `Transfer ${sim}% of the color grading, lighting mood, and ${state.styleIntensity} style from the SECOND image onto the FIRST image. Keep the faces, identity, pose, and composition of the FIRST image unchanged.${extra ? ` Additional instructions: ${extra}` : ''}`;
+                const out = await callGeminiImage(prompt, [
+                    { dataUrl: state.originalDataUrl, mimeType: state.originalMimeType },
+                    { dataUrl: state.refDataUrl, mimeType: state.refMimeType }
+                ]);
+                pushHistory(out, `Style mẫu ${sim}%`);
+                setSliderPosition(50); setViewMode('compare');
+                showToast(`Đã áp dụng ${sim}% style ảnh mẫu!`, 'success');
+            } catch (err) { showToast(err.message, 'error'); }
+            finally { setBusyState(false); }
+        };
+
+        // Download
+        $('btn-download').onclick = (e) => { if (!$('btn-download').disabled) { e.stopPropagation(); $('download-menu').classList.toggle('hidden'); } };
+        window.addEventListener('click', (e) => { if (!e.target.closest('#download-group')) $('download-menu').classList.add('hidden'); });
+        function downloadImage(format = 'png') {
+            $('download-menu').classList.add('hidden');
+            const src = state.editedDataUrl || state.originalDataUrl;
+            if (!src) return;
+            const img = new Image();
+            img.onload = () => {
+                const c = $('export-canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+                const ctx = c.getContext('2d'); ctx.filter = buildCssFilterString(); ctx.drawImage(img, 0, 0);
+                const a = document.createElement('a');
+                a.download = `ramv-studio-${Date.now()}.${format === 'jpeg' ? 'jpg' : 'png'}`;
+                a.href = c.toDataURL(format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.95);
+                a.click();
+                showToast('Đã tải ảnh về máy!', 'success');
+            };
+            img.src = src;
+        }
+
+        // Settings modal
+        $('btn-settings').onclick = () => { $('cfg-api-key').value = getApiKey(); $('cfg-model').value = getModel(); $('settings-modal').showModal(); };
+        $('cfg-close').onclick = () => $('settings-modal').close();
+        $('cfg-clear').onclick = () => { localStorage.removeItem(STORAGE_KEY); $('cfg-api-key').value = ''; syncApiBadge(); };
+        $('cfg-save').onclick = () => {
+            localStorage.setItem(STORAGE_KEY, $('cfg-api-key').value.trim());
+            localStorage.setItem(STORAGE_MODEL, $('cfg-model').value.trim() || 'gemini-2.5-flash-image');
+            syncApiBadge();
+            $('settings-modal').close();
+            showToast('Đã lưu cấu hình API Key trên thiết bị.', 'success');
+        };
+
+        syncApiBadge();
+        renderPresets();
+        renderSamples();
+    </script>
+</body>
+</html>
